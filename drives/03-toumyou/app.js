@@ -128,7 +128,8 @@ function apply_view(view, mine, fresh)
         render_vault(view.vault, view.champion);
         els.presentNote.hidden = view.monthKey != PRESENT_MONTH && view.monthKey != PRE_MONTH;
         els.presentPre.hidden = view.monthKey != PRE_MONTH;
-        els.boostNote.hidden = !view.boost;
+        els.boostNote.hidden = !(view.boost > 1);
+        els.boostNote.textContent = '⚡ 今日だけ！ 育つスピード' + view.boost + '倍 ⚡';
     }
     render_me();
     show_ticker(others);

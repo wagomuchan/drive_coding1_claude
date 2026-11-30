@@ -1,0 +1,8 @@
+{
+  "メモ": "豆苗の育つ速さ。Claude Code が書き換える。growMin/MaxMinutes＝ふだんの育つ時間（分）、boosts＝その日（日本時間）に収穫した豆苗が times 倍の速さで育つ",
+  "growMinMinutes": 60,
+  "growMaxMinutes": 180,
+  "boosts": [
+    { "day": "2026-11-30", "times": 20 }
+  ]
+}

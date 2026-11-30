@@ -13,8 +13,12 @@
  * 育ちきる時刻は画面に送らない。送るのは育ち具合（0〜10）と収穫できるかだけ
  */
 
-// ▼ 育ちきるまでの時間 1本ごとにこの間でランダム
-//   テストのとき：1 * 60 * 1000 と 3 * 60 * 1000（1〜3分）
+// ▼ 育つ速さは GitHub の speed.json で決める（Claude Code が書き換える）
+//   ここを変えなくていい 読めなかったときだけ下の値を使う
+const SPEED_URL = 'https://wagomuchan.github.io/drive_coding1_claude/drives/03-toumyou/speed.json';
+const SPEED_CACHE_SEC = 300;   // 5分覚えておく
+
+// 読めなかったとき用 育ちきるまで 1本ごとにこの間でランダム
 const GROW_MIN_MS = 1 * 60 * 60 * 1000;
 const GROW_MAX_MS = 3 * 60 * 60 * 1000;
 
@@ -27,11 +31,8 @@ const TZ = 'Asia/Tokyo';
 // ランキングの本格始動 この月より前のチャンピオンは記録しない（11月はプレ期間）
 const RANKING_START = '2026-12';
 
-// ▼ スピードアップの日 この日（日本時間）に収穫された豆苗は BOOST 倍の速さで育つ
-//   シートの「育ちきる時刻」はふつうの速さのまま 読むときに縮める
-//   やめるときは BOOST_DAY = '' にする
-const BOOST_DAY = '2026-11-30';
-const BOOST = 20;
+// 読めなかったとき用 スピードアップの日
+const DEFAULT_BOOSTS = [{ day: '2026-11-30', times: 20 }];
 
 const FIELD_SHEET = '畑';
 const FIELD_HEADERS = ['マス', '収穫した時刻', '育ちきる時刻', '収穫した人', '収穫した人のID', '収穫された回数'];
@@ -139,7 +140,8 @@ function harvest_(body)
             continue;
         }
         c.h = now;
-        c.r = now + GROW_MIN_MS + Math.floor(Math.random() * (GROW_MAX_MS - GROW_MIN_MS));
+        const sp = speed_();
+        c.r = now + sp.minMs + Math.floor(Math.random() * (sp.maxMs - sp.minMs));
         c.byId = id;
         c.byName = name;
         c.n++;
@@ -283,7 +285,7 @@ function buildView_(state, id, now)
         vault = id !== '' && (champ.ids || []).indexOf(id) >= 0;
     }
 
-    const boost = BOOST_DAY !== '' && Utilities.formatDate(new Date(now), TZ, 'yyyy-MM-dd') === BOOST_DAY;
+    const boost = boostOf_(now);//今日の倍率 なければ1
 
     return { field: field, ranking: ranking, me: me, champion: champion, vault: vault, monthKey: state.monthKey, boost: boost };
 }
@@ -490,14 +492,122 @@ function countChars_(s)
     return Array.from(s).length;
 }
 
+// ------------------------------------------------------------
+// 育つ速さ speed.json
+// ------------------------------------------------------------
+
+let speedMemo_ = null;
+
+function speed_()
+{
+    if (!speedMemo_) speedMemo_ = loadSpeed_(false);
+    return speedMemo_;
+}
+
+function defaultSpeed_()
+{
+    return { minMs: GROW_MIN_MS, maxMs: GROW_MAX_MS, boosts: DEFAULT_BOOSTS, from: 'Code.gs' };
+}
+
+// force:true →キャッシュ見ないで読みに行く
+function loadSpeed_(force)
+{
+    const cache = CacheService.getScriptCache();
+    if (!force) {
+        const hit = cache.get('speed');
+        if (hit) {
+            try {
+                return JSON.parse(hit);
+            } catch (err) {
+                // 読み直す
+            }
+        }
+    }
+    let sp = null;
+    try {
+        // ?t= GitHub Pages の古いのをよけたい
+        const res = UrlFetchApp.fetch(SPEED_URL + '?t=' + Date.now(), { muteHttpExceptions: true, followRedirects: true });
+        if (res.getResponseCode() === 200) {
+            sp = cleanSpeed_(JSON.parse(res.getContentText()));
+        }
+    } catch (err) {
+        console.error(err);
+    }
+    if (sp) {
+        cache.put('speed', JSON.stringify(sp), SPEED_CACHE_SEC);
+        cache.put('speedLast', JSON.stringify(sp), 21600);//読めないとき用 6時間
+        return sp;
+    }
+    //だめ→前に読めたの→Code.gs の値
+    const last = cache.get('speedLast');
+    if (last) {
+        try {
+            sp = JSON.parse(last);
+        } catch (err) {
+            sp = null;
+        }
+    }
+    sp = sp || defaultSpeed_();
+    cache.put('speed', JSON.stringify(sp), 60);//1分あけてまた読む
+    return sp;
+}
+
+// 変な値なら null
+function cleanSpeed_(raw)
+{
+    if (!raw || typeof raw !== 'object') return null;
+    const min = Number(raw.growMinMinutes);
+    const max = Number(raw.growMaxMinutes);
+    if (!(min >= 0.1) || !(max >= min) || max > 7 * 24 * 60) return null;
+    let boosts = [];
+    if (Array.isArray(raw.boosts)) {
+        for (let i = 0; i < raw.boosts.length; i++) {
+            const b = raw.boosts[i];
+            const t = b ? Number(b.times) : NaN;
+            if (b && /^\d{4}-\d{2}-\d{2}$/.test(String(b.day)) && t >= 1 && t <= 1000) {
+                boosts.push({ day: String(b.day), times: t });
+            }
+        }
+    }
+    return { minMs: Math.round(min * 60 * 1000), maxMs: Math.round(max * 60 * 1000), boosts: boosts, from: 'speed.json' };
+}
+
+function dayKey_(ms)
+{
+    return Utilities.formatDate(new Date(ms), TZ, 'yyyy-MM-dd');
+}
+
+// その日の倍率 なければ1
+function boostOf_(ms)
+{
+    const day = dayKey_(ms);
+    const boosts = speed_().boosts;
+    for (let i = 0; i < boosts.length; i++) {
+        if (boosts[i].day === day) return boosts[i].times;
+    }
+    return 1;
+}
+
 // 育ちきる時刻 スピードアップの日に収穫したのは縮める
 // 収穫した日で決まる→日付が変わっても戻らない
+// シートの「育ちきる時刻」はふつうの速さのまま
 function readyAt_(c)
 {
-    if (BOOST_DAY !== '' && c.h > 0 && c.r > c.h && Utilities.formatDate(new Date(c.h), TZ, 'yyyy-MM-dd') === BOOST_DAY) {
-        return c.h + Math.floor((c.r - c.h) / BOOST);
+    if (c.h > 0 && c.r > c.h) {
+        const k = boostOf_(c.h);
+        if (k > 1) return c.h + Math.floor((c.r - c.h) / k);
     }
     return c.r;
+}
+
+// エディタで▶実行して確かめる用 外部につなぐ許可もここで出る
+function checkSpeed()
+{
+    const sp = loadSpeed_(true);
+    console.log('どこから：' + sp.from);
+    console.log('ふだん：' + (sp.minMs / 60000) + '〜' + (sp.maxMs / 60000) + '分');
+    console.log('スピードアップの日：' + JSON.stringify(sp.boosts));
+    console.log('今日の倍率：' + boostOf_(Date.now()));
 }
 
 function monthKey_(d)
