@@ -23,7 +23,10 @@ const POLL_MS = 10 * 1000;
 const MADA_GAP_MS = 1500;   //まだだよ 間引き
 const SITE_URL = 'https://wagomuchan.github.io/drive_coding1_claude/drives/03-toumyou/';
 // プレゼントのお知らせを出す月（サーバーの日付で判定）
-const PRESENT_MONTH = '2026-11';
+const PRESENT_MONTH = '2026-12';
+// プレ期間 お知らせに「12月から本格スタート」もつける
+//const PRESENT_MONTH = '2026-11';  ←11月の1位にする予定だった
+const PRE_MONTH = '2026-11';
 // ?vault=test →だれでも宝物庫 おためし
 const VAULT_TEST = new URLSearchParams(location.search).get('vault') == 'test';
 
@@ -64,6 +67,7 @@ const els = {
     vaultSub: $('vault-sub'),
     vaultTest: $('vault-test'),
     presentNote: $('present-note'),
+    presentPre: $('present-pre'),
 };
 
 function is_reduced_motion()
@@ -121,7 +125,8 @@ function apply_view(view, mine, fresh)
         }
         render_ranking(view.ranking, view.champion);
         render_vault(view.vault, view.champion);
-        els.presentNote.hidden = view.monthKey != PRESENT_MONTH;
+        els.presentNote.hidden = view.monthKey != PRESENT_MONTH && view.monthKey != PRE_MONTH;
+        els.presentPre.hidden = view.monthKey != PRE_MONTH;
     }
     render_me();
     show_ticker(others);

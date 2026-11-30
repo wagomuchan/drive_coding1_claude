@@ -635,6 +635,11 @@ a {
 }
 
 /* プレゼントのお知らせ 気づく人は気づく */
+.present-pre {
+  font-weight: 700;
+  color: var(--green-dark);
+}
+
 .present-note {
   margin: 0 0 10px;
   padding: 6px 10px;

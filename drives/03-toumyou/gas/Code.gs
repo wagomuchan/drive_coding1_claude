@@ -24,6 +24,8 @@ const NAME_MAX = 12;
 const TOP_N = 10;
 const CACHE_SEC = 5;     // 10秒ごとに読まれるので少しだけ覚えておく
 const TZ = 'Asia/Tokyo';
+// ランキングの本格始動 この月より前のチャンピオンは記録しない（11月はプレ期間）
+const RANKING_START = '2026-12';
 
 const FIELD_SHEET = '畑';
 const FIELD_HEADERS = ['マス', '収穫した時刻', '育ちきる時刻', '収穫した人', '収穫した人のID', '収穫された回数'];
@@ -304,7 +306,7 @@ function checkMonth_(locked)
         for (let i = 0; i < users.length; i++) {
             if (users[i].monthKey === last && users[i].month > best) best = users[i].month;
         }
-        if (best > 0) {
+        if (best > 0 && last >= RANKING_START) {
             let names = [];
             let ids = [];
             for (let i = 0; i < users.length; i++) {
