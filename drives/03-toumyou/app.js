@@ -66,6 +66,7 @@ const els = {
     vaultTitle: $('vault-title'),
     vaultSub: $('vault-sub'),
     vaultTest: $('vault-test'),
+    boostNote: $('boost-note'),
     presentNote: $('present-note'),
     presentPre: $('present-pre'),
 };
@@ -127,6 +128,7 @@ function apply_view(view, mine, fresh)
         render_vault(view.vault, view.champion);
         els.presentNote.hidden = view.monthKey != PRESENT_MONTH && view.monthKey != PRE_MONTH;
         els.presentPre.hidden = view.monthKey != PRE_MONTH;
+        els.boostNote.hidden = !view.boost;
     }
     render_me();
     show_ticker(others);

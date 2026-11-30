@@ -18,6 +18,7 @@
 //   champion: { month, name, count }  先月の1位 なければ null
 //   vault:    true なら自分が先月のチャンピオン（宝物庫）
 //   monthKey: サーバーの今月 '2026-11'
+//   boost:    true なら今日はスピードアップの日
 // }
 // ============================================================
 
@@ -254,6 +255,7 @@ function clean_view(data)
         champion: champion,
         vault: data.vault === true,
         monthKey: typeof data.monthKey === 'string' ? data.monthKey : '',
+        boost: data.boost === true,
     };
 }
 
@@ -370,6 +372,7 @@ function demo_view()
         champion: null,
         vault: false,
         monthKey: month_key(),//デモはスマホの時計で
+        boost: false,
     };
 }
 

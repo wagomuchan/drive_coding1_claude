@@ -656,3 +656,17 @@ a {
     opacity: 0.8;
   }
 }
+
+/* スピードアップの日 */
+.boost-note {
+  margin: 10px auto 0;
+  width: fit-content;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #fff3b8;
+  box-shadow: inset 0 0 0 1px #f0cf4a;
+  color: #6b4d00;
+  font-family: var(--maru);
+  font-weight: 900;
+  font-size: 0.9rem;
+}

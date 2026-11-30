@@ -27,6 +27,12 @@ const TZ = 'Asia/Tokyo';
 // ランキングの本格始動 この月より前のチャンピオンは記録しない（11月はプレ期間）
 const RANKING_START = '2026-12';
 
+// ▼ スピードアップの日 この日（日本時間）に収穫された豆苗は BOOST 倍の速さで育つ
+//   シートの「育ちきる時刻」はふつうの速さのまま 読むときに縮める
+//   やめるときは BOOST_DAY = '' にする
+const BOOST_DAY = '2026-11-30';
+const BOOST = 20;
+
 const FIELD_SHEET = '畑';
 const FIELD_HEADERS = ['マス', '収穫した時刻', '育ちきる時刻', '収穫した人', '収穫した人のID', '収穫された回数'];
 const USER_SHEET = 'ユーザー';
@@ -127,7 +133,7 @@ function harvest_(body)
     for (let i = 0; i < wanted.length; i++) {
         const k = wanted[i];
         const c = cells[k];
-        if (c.r > now) {
+        if (readyAt_(c) > now) {
             // 先を越された or まだ育ってない
             taken.push({ i: k, by: names[c.byId] || c.byName || '' });
             continue;
@@ -239,11 +245,12 @@ function buildView_(state, id, now)
     for (let i = 0; i < state.cells.length; i++) {
         const c = state.cells[i];
         const by = names[c.byId] || c.byName || '';
-        if (c.r <= now) {
+        const r = readyAt_(c);
+        if (r <= now) {
             field.push({ g: STEPS, ok: true, by: by, n: c.n });
             continue;
         }
-        let g = Math.floor((now - c.h) / (c.r - c.h) * STEPS);
+        let g = Math.floor((now - c.h) / (r - c.h) * STEPS);
         if (!(g >= 0)) g = 0;//NaNも
         if (g > STEPS - 1) g = STEPS - 1;
         field.push({ g: g, ok: false, by: by, n: c.n });
@@ -276,7 +283,9 @@ function buildView_(state, id, now)
         vault = id !== '' && (champ.ids || []).indexOf(id) >= 0;
     }
 
-    return { field: field, ranking: ranking, me: me, champion: champion, vault: vault, monthKey: state.monthKey };
+    const boost = BOOST_DAY !== '' && Utilities.formatDate(new Date(now), TZ, 'yyyy-MM-dd') === BOOST_DAY;
+
+    return { field: field, ranking: ranking, me: me, champion: champion, vault: vault, monthKey: state.monthKey, boost: boost };
 }
 
 // ------------------------------------------------------------
@@ -479,6 +488,16 @@ function countChars_(s)
         return count;
     }
     return Array.from(s).length;
+}
+
+// 育ちきる時刻 スピードアップの日に収穫したのは縮める
+// 収穫した日で決まる→日付が変わっても戻らない
+function readyAt_(c)
+{
+    if (BOOST_DAY !== '' && c.h > 0 && c.r > c.h && Utilities.formatDate(new Date(c.h), TZ, 'yyyy-MM-dd') === BOOST_DAY) {
+        return c.h + Math.floor((c.r - c.h) / BOOST);
+    }
+    return c.r;
 }
 
 function monthKey_(d)
