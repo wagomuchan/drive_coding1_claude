@@ -40,12 +40,23 @@ const USER_SHEET = 'ユーザー';
 const USER_HEADERS = ['ID', 'ニックネーム', '累計', '今月の数', 'どの月の数か', '最後に収穫した時刻'];
 const CHAMP_SHEET = '歴代チャンピオン';
 const CHAMP_HEADERS = ['月', 'ニックネーム', '本数', 'ID'];   // ID は同点なら , でつなぐ
+// 収穫ログ 怪しい人を見分ける用 画面には出さない
+const LOG_SHEET = '収穫ログ';
+const LOG_HEADERS = ['時刻', 'ID', 'ニックネーム', '取れた本数', '取れなかった本数', 'そのとき育っていた本数', '前の収穫から（分）', '育ってから取るまで（分・平均）', '直前に画面を見ていた'];
+const SEEN_SEC = 120;   // 画面を見ていた とみなす長さ
 
 
 function doGet(e)
 {
     try {
         const id = e && e.parameter && isId_(e.parameter.id) ? e.parameter.id : '';
+        if (id) {
+            try {
+                CacheService.getScriptCache().put('seen_' + id, '1', SEEN_SEC);//画面を開いてる
+            } catch (err) {
+                // だめでもいい
+            }
+        }
         checkMonth_(false);
         const state = getState_();
         return json_(Object.assign({ ok: true }, buildView_(state, id, Date.now())));
@@ -129,6 +140,15 @@ function harvest_(body)
         name = '豆苗ハンター' + (1 + Math.floor(Math.random() * 999));
     }
 
+    // ログ用 取る前の様子
+    let readyCount = 0;
+    for (let i = 0; i < cells.length; i++) {
+        if (readyAt_(cells[i]) <= now) readyCount++;
+    }
+    const prevAt = user ? user.lastAt : 0;
+    let waitSum = 0;
+    let waitCount = 0;
+
     let got = [];
     let taken = [];
     for (let i = 0; i < wanted.length; i++) {
@@ -138,6 +158,11 @@ function harvest_(body)
             // 先を越された or まだ育ってない
             taken.push({ i: k, by: names[c.byId] || c.byName || '' });
             continue;
+        }
+        const was = readyAt_(c);
+        if (c.h > 0 && was > 0) {
+            waitSum += now - was;//育ってから何ms
+            waitCount++;
         }
         c.h = now;
         const sp = speed_();
@@ -165,8 +190,36 @@ function harvest_(body)
     }
     CacheService.getScriptCache().remove('state');
 
+    try {
+        writeLog_(now, id, user ? user.name : name, got.length, taken.length, readyCount, prevAt, waitCount > 0 ? waitSum / waitCount : -1);
+    } catch (err) {
+        console.error(err);//ログだめでも収穫は成功
+    }
+
     const state = makeState_(cm, cells, users, readChampion_(cm));
     return Object.assign({ ok: true, got: got, taken: taken }, buildView_(state, id, now));
+}
+
+function writeLog_(now, id, name, gotN, takenN, readyCount, prevAt, waitMs)
+{
+    let seen = null;
+    try {
+        seen = CacheService.getScriptCache().get('seen_' + id);
+    } catch (err) {
+        seen = null;
+    }
+    const min = function (ms) { return Math.round(ms / 6000) / 10; };//分 小数1けた
+    getSheet_(LOG_SHEET, LOG_HEADERS).appendRow([
+        new Date(now),
+        asText_(id),
+        asText_(name),
+        gotN,
+        takenN,
+        readyCount,
+        prevAt > 0 ? min(now - prevAt) : '',
+        waitMs >= 0 ? min(waitMs) : '',
+        seen ? 'はい' : 'いいえ',
+    ]);
 }
 
 function rename_(body)
