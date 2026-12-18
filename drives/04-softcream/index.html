@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ソフトクリーム</title>
+  <meta name="description" content="止まらずに出てくるソフトクリームを、コーンを左右に動かして受け止める。どこまで高く巻けるかを歴代ランキングで競う。">
+  <meta name="theme-color" content="#35546e">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ソフトクリーム">
+  <link rel="stylesheet" href="../../assets/common.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="page-header">
+    <a class="back-link" href="../../">← トップへ</a>
+    <h1>ソフトクリーム</h1>
+    <p class="lead">クリームは止まりません。コーンを左右に動かしてバランスを取り、どこまで高く巻けるか。</p>
+  </header>
+
+  <main class="shop">
+    <section id="stage" class="stage" aria-label="ゲーム画面">
+      <canvas id="tower" class="tower"></canvas>
+
+      <div class="hud">
+        <p class="now" aria-live="off"><b id="now-h">0.00</b> m</p>
+        <button type="button" id="mute" class="btn btn-icon" aria-pressed="false" aria-label="音を消す">🔊</button>
+      </div>
+
+      <div id="title-panel" class="panel">
+        <p class="panel-title">ソフトクリーム</p>
+        <p class="panel-text">スタートを押すと、クリームがむにゅーっと出てきます。コーンを左右に動かして、傾きすぎないように受け止めてください。</p>
+        <p class="panel-best">自己ベスト <b id="best">まだなし</b></p>
+        <button type="button" id="start" class="btn btn-primary btn-big">スタート</button>
+        <p class="panel-hint">スマホ：指で左右にドラッグ<br>パソコン：← → キー、またはマウスでドラッグ</p>
+      </div>
+
+      <div id="over-panel" class="panel" hidden>
+        <p class="panel-title">くずれた！</p>
+        <p class="result"><b id="result-h">0.00</b> m</p>
+        <p id="result-best" class="result-best" hidden>自己ベスト更新！</p>
+        <p id="result-note" class="result-note"></p>
+        <div class="panel-buttons">
+          <button type="button" id="retry" class="btn btn-primary btn-big">もう一回</button>
+          <button type="button" id="share" class="btn">記録をシェア</button>
+        </div>
+        <p id="share-links" class="share-links" hidden>
+          <a id="share-x" target="_blank" rel="noopener">X でシェア</a>
+          <a id="share-line" target="_blank" rel="noopener">LINE で送る</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="board">
+      <h2>歴代ランキング</h2>
+      <p id="demo-note" class="demo-note" hidden>デモモード：ランキングはまだ準備中です。記録はこのブラウザの中だけに残ります。</p>
+      <p id="board-status" class="board-status">読み込み中…</p>
+      <ol id="ranking" class="ranking"></ol>
+      <p id="my-rank" class="my-rank" hidden></p>
+
+      <div class="name-box">
+        <p class="name-now">あなたの名前：<b id="my-name"></b></p>
+        <button type="button" id="name-open" class="btn" aria-expanded="false" aria-controls="name-form">名前を変える</button>
+        <form id="name-form" class="name-form" hidden>
+          <label for="name-input">新しい名前（<span id="name-count">0</span>/12文字）</label>
+          <input id="name-input" type="text" maxlength="40" autocomplete="nickname" enterkeyhint="done">
+          <p id="name-error" class="name-error" role="alert" hidden></p>
+          <div class="name-buttons">
+            <button type="submit" id="name-submit" class="btn btn-primary">変える</button>
+            <button type="button" id="name-close" class="btn">やめる</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

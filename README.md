@@ -9,6 +9,7 @@
 
 | 回 | 作ったもの | フォルダ |
 |---|---|---|
+| 第4回 | ソフトクリーム | [drives/04-softcream/](drives/04-softcream/)（公開手順：[SETUP.md](drives/04-softcream/SETUP.md)、設計書：[DESIGN.md](drives/04-softcream/DESIGN.md)） |
 | 第3回 | 豆苗 | [drives/03-toumyou/](drives/03-toumyou/)（公開手順：[SETUP.md](drives/03-toumyou/SETUP.md)） |
 | 第2回 | 支離滅裂おみくじ | [drives/02-omikuji/](drives/02-omikuji/)（公開手順：[SETUP.md](drives/02-omikuji/SETUP.md)） |
 | 第1回 | ドライブの思い出マップ | [drives/01-memory-map/](drives/01-memory-map/)（公開手順：[SETUP.md](drives/01-memory-map/SETUP.md)） |
@@ -45,6 +46,17 @@ drives/
     vault.js          先月のチャンピオンだけに見える宝物庫の飾り（SVG）
     speed.json        育つ速さの設定（Apps Script が読みにいく。Claude Code が書き換える）
     storage.js        保存・読み込み（畑とランキング＝Apps Script、名前と消音＝ブラウザ内）
+    manifest.webmanifest, icon-*.png  「ホーム画面に追加」用のアプリ情報とアイコン
+    style.css         このページの見た目
+    gas/Code.gs       Google Apps Script に貼り付けるサーバー側のコード
+    SETUP.md          スプレッドシートと Apps Script の設定、公開の手順
+  04-softcream/       第4回：ソフトクリーム
+    DESIGN.md         設計書（ドライブ中に決めたこと）
+    index.html        ページ本体
+    app.js            スタート・操作・ランキング・ニックネーム・シェア
+    tower.js          クリームの塔の動きと絵（canvas）
+    sound.js          間抜けなBGMと崩れる音（Web Audio で作る）
+    storage.js        保存・読み込み（ランキング＝Apps Script、名前・自己ベスト・消音＝ブラウザ内）
     manifest.webmanifest, icon-*.png  「ホーム画面に追加」用のアプリ情報とアイコン
     style.css         このページの見た目
     gas/Code.gs       Google Apps Script に貼り付けるサーバー側のコード
