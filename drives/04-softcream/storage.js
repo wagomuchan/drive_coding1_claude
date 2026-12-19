@@ -20,7 +20,7 @@
 
 // ▼ Apps Script のウェブアプリURL（最後が /exec）
 //   空だとデモモード（このブラウザの中だけ）
-const API_URL = '';
+const API_URL = 'https://script.google.com/macros/s/AKfycbx6_kEEwUnlFvqeFTN2UPWJeTj9JZ49jm63aIFBjNege71YottOw8CmBA93_JIefIRaFQ/exec';
 
 const REQUEST_TIMEOUT_MS = 10000;
 export const NAME_MAX = 12;
